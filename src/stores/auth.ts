@@ -86,13 +86,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!offline.value) return
     try {
       const session = await refreshSession()
-      if (!session) {
-        clearSession()
-        const current = router.currentRoute.value
-        if (current.meta.requiresAuth) {
-          void router.replace({ name: 'login', query: { redirect: current.fullPath } })
-        }
-      }
+      if (!session) expireSession()
     } catch {
       // ainda sem conexão
     }
@@ -105,31 +99,57 @@ export const useAuthStore = defineStore('auth', () => {
   configureAuth({
     getAccessToken: () => accessToken.value,
     onRefreshed: applySession,
-    onSessionExpired: () => {
-      clearSession()
-      const current = router.currentRoute.value
-      if (current.meta.requiresAuth) {
-        void router.replace({ name: 'login', query: { redirect: current.fullPath } })
-      }
-    },
+    onSessionExpired: () => expireSession(),
   })
 
-  /** Tenta restaurar a sessão uma única vez ao abrir o app. */
+  /** Libera a abertura do app sem esperar a API (botão "Usar sem conexão" da tela inicial). */
+  let releaseStartup: (() => void) | undefined
+
+  /** Sessão recusada depois que o app já abriu: limpa e manda para o login. */
+  function expireSession() {
+    clearSession()
+    const current = router.currentRoute.value
+    if (current.meta.requiresAuth) {
+      void router.replace({ name: 'login', query: { redirect: current.fullPath } })
+    }
+  }
+
+  /**
+   * Tenta restaurar a sessão uma única vez ao abrir o app. A API pode levar alguns minutos para
+   * acordar; enquanto isso a tela inicial oferece abrir sem conexão, e a renovação continua em
+   * segundo plano (cancelá-la faria o app perder o cookie trocado pelo servidor).
+   */
   function restore(): Promise<void> {
-    restorePromise ??= (async () => {
+    restorePromise ??= (() => {
       try {
         localStorage.removeItem(LEGACY_TOKEN_KEY)
       } catch {
         // ignorado
       }
-      try {
-        const session = await refreshSession()
-        if (!session) writeUser(null)
-      } catch {
-        enterOffline()
-      }
+      const attempt = (async () => {
+        try {
+          const session = await refreshSession()
+          if (session) return
+          if (offline.value) expireSession()
+          else writeUser(null)
+        } catch {
+          enterOffline()
+        }
+      })()
+      const skipped = new Promise<void>((resolve) => (releaseStartup = resolve))
+      return Promise.race([attempt, skipped]).finally(() => (releaseStartup = undefined))
     })()
     return restorePromise
+  }
+
+  /** Há um usuário salvo no aparelho, que permite abrir o app sem a API. */
+  const hasSavedUser = () => readUser() !== null
+
+  /** Abre o app sem esperar a API, com o último usuário (a renovação segue em segundo plano). */
+  function startOffline(): boolean {
+    if (!enterOffline()) return false
+    releaseStartup?.()
+    return true
   }
 
   async function login(payload: LoginRequest) {
@@ -156,6 +176,8 @@ export const useAuthStore = defineStore('auth', () => {
     canUseApp,
     restore,
     reconnect,
+    hasSavedUser,
+    startOffline,
     login,
     register,
     logout,

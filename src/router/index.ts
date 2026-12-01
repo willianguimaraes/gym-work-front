@@ -22,7 +22,8 @@ router.beforeEach(async (to) => {
   }
 
   const settings = useSettingsStore()
-  if (auth.canUseApp && !settings.settings) {
+  // sem conexão as preferências viriam só depois da API acordar: segue com os padrões
+  if (auth.isAuthenticated && !settings.settings) {
     try {
       await settings.load()
     } catch {

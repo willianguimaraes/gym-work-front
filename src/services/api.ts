@@ -11,8 +11,12 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-/** Cliente sem interceptors, usado só para renovar a sessão (evita recursão no 401). */
-const refreshClient = axios.create({ baseURL, timeout: 15000, withCredentials: true })
+/**
+ * Cliente sem interceptors, usado só para renovar a sessão (evita recursão no 401). O prazo é longo
+ * porque a API pode estar acordando (cerca de 2 min no plano gratuito): se o app desistisse antes, o
+ * servidor ainda trocaria o refresh token e o cookie novo se perderia, derrubando a sessão.
+ */
+const refreshClient = axios.create({ baseURL, timeout: 180000, withCredentials: true })
 
 interface AuthHooks {
   getAccessToken: () => string | null
