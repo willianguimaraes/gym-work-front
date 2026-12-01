@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,
+          // notificações de fim do descanso (Web Push): public/push-sw.js
+          importScripts: ['push-sw.js'],
         },
       }),
     ],

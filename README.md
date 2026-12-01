@@ -103,6 +103,15 @@ O build é um **PWA**: dá para instalar no celular ("Adicionar à tela inicial"
 - Os ícones ficam em `public/icons` e são gerados por `python scripts/generate-icons.py`.
 - No celular pela rede local (`http://<ip-do-pc>`), o navegador não instala PWA nem ativa o service worker (exige HTTPS, exceto em `localhost`). Em produção, com HTTPS, funciona normalmente.
 
+## Aviso de fim do descanso (notificações)
+
+Com o celular bloqueado o iOS pausa o app, e o cronômetro não toca. Em **Perfil → Preferências → Aviso no celular**, o aparelho ativa as notificações: ao começar o descanso, o app agenda o aviso na API, que envia uma notificação **Web Push** com som e vibração na hora certa. Opcionalmente aparece uma notificação silenciosa "Descanso até 14:32" na tela de bloqueio. O botão **Testar aviso** manda um aviso em 10 s para conferir com a tela bloqueada.
+
+- No iPhone só funciona no app instalado na tela inicial (iOS 16.4+), não numa aba do Safari.
+- A preferência é do aparelho (`localStorage`); cada celular ativa a sua.
+- O service worker gerado importa `public/push-sw.js`, que mostra a notificação e abre o app ao tocar.
+- A API precisa das chaves VAPID (`docs/DEPLOY.md` do back, passo 2.2); sem elas a opção aparece como não configurada.
+
 ## Fotos de evolução
 
 Antes do envio, o app reduz a foto para no máximo 1600 px e a regrava em JPEG (`utils/image.ts`). O upload fica rápido no celular e os metadados da câmera são descartados, inclusive a localização GPS. As fotos são privadas: a API devolve links assinados que valem 5 minutos, e o app pede um novo link se o anterior vencer.

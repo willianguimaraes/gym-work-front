@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { restNotifications } from './useRestNotifications'
 
 /**
  * Cronômetro de descanso compartilhado pelo app. Guarda o horário de término (não um contador),
@@ -97,6 +98,7 @@ export function useRestTimer() {
     now.value = Date.now()
     persist()
     ensureTicking()
+    restNotifications.restScheduled(state.value.endsAt, label)
   }
 
   function add(seconds: number) {
@@ -109,9 +111,11 @@ export function useRestTimer() {
       total: state.value.total + seconds,
     }
     persist()
+    restNotifications.restScheduled(state.value.endsAt, state.value.label)
   }
 
   function stop() {
+    if (state.value) restNotifications.restCleared()
     state.value = null
     persist()
     if (ticker) {
