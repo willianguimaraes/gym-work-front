@@ -11,6 +11,9 @@ export type MeasurementType =
   | 'THIGH_LEFT'
   | 'CALF_RIGHT'
   | 'CALF_LEFT'
+/** Ponto de referência pessoal de cada medida ("3 cm acima do umbigo"). */
+export type MeasurementReferences = Partial<Record<MeasurementType, string>>
+
 export type PhotoPosition = 'FRONT' | 'RIGHT' | 'LEFT' | 'BACK' | 'OTHER'
 
 export interface MeasurementValue {

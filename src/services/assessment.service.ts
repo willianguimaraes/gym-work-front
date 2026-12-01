@@ -5,6 +5,8 @@ import type {
   AssessmentRequest,
   AssessmentSummary,
   Comparison,
+  MeasurementReferences,
+  MeasurementType,
   Photo,
   PhotoPosition,
   TrendPoint,
@@ -35,6 +37,17 @@ export const assessmentService = {
   },
   async trend(): Promise<TrendPoint[]> {
     const { data } = await api.get<TrendPoint[]>('/api/assessments/trend')
+    return data
+  },
+  async references(): Promise<MeasurementReferences> {
+    const { data } = await api.get<MeasurementReferences>('/api/measurement-references')
+    return data
+  },
+  /** Texto vazio apaga a referência. Devolve todas. */
+  async saveReference(type: MeasurementType, note: string): Promise<MeasurementReferences> {
+    const { data } = await api.put<MeasurementReferences>(`/api/measurement-references/${type}`, {
+      note,
+    })
     return data
   },
   async compare(a: string, b: string): Promise<Comparison> {
