@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://gym-work-back.onrender.com/api/:path*" },
     { "source": "/((?!api/|api$).*)", "destination": "/index.html" }
   ],
   "headers": [
