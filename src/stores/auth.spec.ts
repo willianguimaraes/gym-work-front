@@ -61,4 +61,41 @@ describe('sessão sem internet', () => {
     expect(auth.canUseApp).toBe(false)
     expect(localStorage.getItem('gymwork.user')).toBeNull()
   })
+
+  it('API demorando para acordar: abre sem esperar e confirma a sessão quando ela responde', async () => {
+    localStorage.setItem('gymwork.user', JSON.stringify(user))
+    let answer!: (value: null | ReturnType<typeof session>) => void
+    const session = () => ({ accessToken: 'token', tokenType: 'Bearer', expiresIn: 900, user })
+    refresh.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const auth = useAuthStore()
+    const restoring = auth.restore()
+
+    expect(auth.hasSavedUser()).toBe(true)
+    expect(auth.startOffline()).toBe(true)
+    await restoring
+    expect(auth.canUseApp).toBe(true)
+    expect(auth.offline).toBe(true)
+
+    // a renovação continua e, quando responde, a sessão volta ao normal
+    auth.applySession(session())
+    answer(session())
+    await Promise.resolve()
+    expect(auth.offline).toBe(false)
+    expect(auth.isAuthenticated).toBe(true)
+  })
+
+  it('aberto sem esperar, sessão recusada depois leva ao login', async () => {
+    localStorage.setItem('gymwork.user', JSON.stringify(user))
+    let answer!: (value: null) => void
+    refresh.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const auth = useAuthStore()
+    const restoring = auth.restore()
+    auth.startOffline()
+    await restoring
+
+    answer(null)
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(auth.canUseApp).toBe(false)
+    expect(localStorage.getItem('gymwork.user')).toBeNull()
+  })
 })
